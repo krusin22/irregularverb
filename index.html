@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>เกมกริยา 3 ช่อง (Endless Mystery Box)</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;600&display=swap');
+
+        body {
+            font-family: 'Prompt', sans-serif;
+            background-color: #1a1a2e;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            color: #333;
+        }
+
+        .game-container {
+            background-color: #ffffff;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            width: 100%;
+            max-width: 420px;
+            text-align: center;
+        }
+
+        h1 {
+            color: #e94560;
+            font-size: 24px;
+            margin-bottom: 20px;
+        }
+
+        .word-card {
+            background-color: #0f3460;
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        .v1-text {
+            font-size: 36px;
+            font-weight: 600;
+            margin: 0;
+            text-transform: lowercase;
+            color: #fff;
+        }
+
+        .meaning-text {
+            font-size: 16px;
+            margin-top: 5px;
+            color: #a2a8d3;
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+            text-align: left;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #bdc3c7;
+            border-radius: 5px;
+            font-size: 16px;
+            font-family: inherit;
+            box-sizing: border-box;
+            transition: border-color 0.3s;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #e94560;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .btn {
+            color: white;
+            border: none;
+            padding: 12px;
+            font-size: 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            width: 100%;
+            font-family: inherit;
+            font-weight: 600;
+            transition: transform 0.1s, opacity 0.3s;
+        }
+        
+        .btn:active {
+            transform: scale(0.98);
+        }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .btn-check { background-color: #e94560; }
+        .btn-check:hover:not(:disabled) { background-color: #d13a52; }
+
+        .btn-skip { background-color: #3498db; }
+        .btn-skip:hover:not(:disabled) { background-color: #2980b9; }
+
+        .btn-next { background-color: #2ecc71; display: none; margin-top: 10px; }
+        .btn-next:hover { background-color: #27ae60; }
+
+        .btn-giveup {
+            background-color: #95a5a6;
+            display: none;
+            margin-top: 10px;
+            font-size: 14px;
+        }
+        .btn-giveup:hover { background-color: #7f8c8d; }
+
+        #feedback {
+            margin-top: 15px;
+            font-weight: 600;
+            font-size: 16px;
+            min-height: 24px;
+        }
+
+        .correct { color: #2ecc71; }
+        .incorrect { color: #e74c3c; }
+
+        /* ระบบกล่องสุ่ม */
+        .box-container {
+            display: none;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .box {
+            width: 70px;
+            height: 70px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 30px;
+            cursor: pointer;
+            transition: transform 0.2s, background-color 0.3s;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .box:hover { transform: scale(1.1); }
+        .box:active { transform: scale(0.95); }
+
+        .box.reward-box { background-color: #f1c40f; border: 3px solid #f39c12; }
+        .box.penalty-box { background-color: #e74c3c; border: 3px solid #c0392b; }
+        
+        .box.opened {
+            cursor: default;
+            transform: scale(1) !important;
+            font-size: 20px;
+            font-weight: bold;
+            color: white;
+            animation: popIn 0.3s ease;
+        }
+        .box.opened.reward-box { background-color: #2ecc71; border-color: #27ae60; }
+        .box.opened.penalty-box { background-color: #34495e; border-color: #2c3e50; }
+        .box.disabled { opacity: 0.5; cursor: not-allowed; transform: none !important; }
+
+        @keyframes popIn {
+            0% { transform: scale(0.5); }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+
+        .score-board {
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 2px solid #eee;
+            font-size: 18px;
+            font-weight: 600;
+            color: #2c3e50;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .score-number {
+            color: #e94560;
+            font-size: 22px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="game-container">
+    <h1>🎁 ทายกริยา 3 ช่อง (Endless)</h1>
+    
+    <div id="game-area">
+        <div class="word-card">
+            <p class="v1-text" id="v1-display">go</p>
+            <p class="meaning-text" id="meaning-display">แปลว่า: ไป</p>
+        </div>
+
+        <div class="input-group">
+            <label for="v2-input">ช่องที่ 2 (Past):</label>
+            <input type="text" id="v2-input" placeholder="V2..." autocomplete="off">
+        </div>
+
+        <div class="input-group">
+            <label for="v3-input">ช่องที่ 3 (Past Participle):</label>
+            <input type="text" id="v3-input" placeholder="V3..." autocomplete="off">
+        </div>
+
+        <p id="feedback"></p>
+
+        <!-- พื้นที่แสดงกล่องสุ่ม -->
+        <div class="box-container" id="box-area"></div>
+
+        <div class="btn-group" id="main-actions">
+            <button class="btn btn-check" id="check-btn" onclick="checkAnswer()">ตรวจคำตอบ</button>
+            <button class="btn btn-skip" id="skip-btn" onclick="skipWord()">⏭️ ข้ามข้อนี้</button>
+        </div>
+        
+        <button class="btn btn-next" id="next-btn" onclick="nextWord()">ข้อต่อไป ➔</button>
+        <button class="btn btn-giveup" id="giveup-btn" onclick="giveUp()">ยอมแพ้ (ดูเฉลย)</button>
+
+        <div class="score-board">
+            <span>ทำไปแล้ว: <span id="progress">1</span> ข้อ</span>
+            <span>คะแนน: <span class="score-number" id="total-score">0</span></span>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ชุดข้อมูลคำศัพท์กว่า 100 คำ
+    const verbsList = [
+        { v1: "begin", v2: "began", v3: "begun", meaning: "เริ่มต้น" },
+        { v1: "break", v2: "broke", v3: "broken", meaning: "แตก, หัก" },
+        { v1: "buy", v2: "bought", v3: "bought", meaning: "ซื้อ" },
+        { v1: "catch", v2: "caught", v3: "caught", meaning: "จับ" },
+        { v1: "come", v2: "came", v3: "come", meaning: "มา" },
+        { v1: "do", v2: "did", v3: "done", meaning: "ทำ" },
+        { v1: "drink", v2: "drank", v3: "drunk", meaning: "ดื่ม" },
+        { v1: "eat", v2: "ate", v3: "eaten", meaning: "กิน" },
+        { v1: "fly", v2: "flew", v3: "flown", meaning: "บิน" },
+        { v1: "go", v2: "went", v3: "gone", meaning: "ไป" },
+        { v1: "have", v2: "had", v3: "had", meaning: "มี, กิน" },
+        { v1: "know", v2: "knew", v3: "known", meaning: "รู้, รู้จัก" },
+        { v1: "make", v2: "made", v3: "made", meaning: "ทำ, สร้าง" },
+        { v1: "see", v2: "saw", v3: "seen", meaning: "เห็น" },
+        { v1: "take", v2: "took", v3: "taken", meaning: "เอา, พาไป" },
+        { v1: "think", v2: "thought", v3: "thought", meaning: "คิด" },
+        { v1: "write", v2: "wrote", v3: "written", meaning: "เขียน" },
+        { v1: "swim", v2: "swam", v3: "swum", meaning: "ว่ายน้ำ" },
+        { v1: "speak", v2: "spoke", v3: "spoken", meaning: "พูด" },
+        { v1: "run", v2: "ran", v3: "run", meaning: "วิ่ง" },
+        { v1: "build", v2: "built", v3: "built", meaning: "สร้าง" },
+        { v1: "choose", v2: "chose", v3: "chosen", meaning: "เลือก" },
+        { v1: "cost", v2: "cost", v3: "cost", meaning: "มีราคา" },
+        { v1: "cut", v2: "cut", v3: "cut", meaning: "ตัด" },
+        { v1: "draw", v2: "drew", v3: "drawn", meaning: "วาด" },
+        { v1: "drive", v2: "drove", v3: "driven", meaning: "ขับรถ" },
+        { v1: "fall", v2: "fell", v3: "fallen", meaning: "ตก, ล้ม" },
+        { v1: "feel", v2: "felt", v3: "felt", meaning: "รู้สึก" },
+        { v1: "find", v2: "found", v3: "found", meaning: "พบ, เจอ" },
+        { v1: "forget", v2: "forgot", v3: "forgotten", meaning: "ลืม" },
+        { v1: "forgive", v2: "forgave", v3: "forgiven", meaning: "ให้อภัย" },
+        { v1: "freeze", v2: "froze", v3: "frozen", meaning: "แช่แข็ง" },
+        { v1: "give", v2: "gave", v3: "given", meaning: "ให้" },
+        { v1: "grow", v2: "grew", v3: "grown", meaning: "เติบโต, ปลูก" },
+        { v1: "hear", v2: "heard", v3: "heard", meaning: "ได้ยิน" },
+        { v1: "hide", v2: "hid", v3: "hidden", meaning: "ซ่อน" },
+        { v1: "hit", v2: "hit", v3: "hit", meaning: "ตี, ชน" },
+        { v1: "hold", v2: "held", v3: "held", meaning: "ถือ, จับ" },
+        { v1: "keep", v2: "kept", v3: "kept", meaning: "เก็บรักษา" },
+        { v1: "leave", v2: "left", v3: "left", meaning: "ออกจาก, ทิ้งไว้" },
+        { v1: "lose", v2: "lost", v3: "lost", meaning: "ทำหาย, แพ้" },
+        { v1: "meet", v2: "met", v3: "met", meaning: "พบปะ" },
+        { v1: "pay", v2: "paid", v3: "paid", meaning: "จ่าย" },
+        { v1: "put", v2: "put", v3: "put", meaning: "วาง, ใส่" },
+        { v1: "read", v2: "read", v3: "read", meaning: "อ่าน" },
+        { v1: "ring", v2: "rang", v3: "rung", meaning: "ดัง (เสียงกริ่ง)" },
+        { v1: "say", v2: "said", v3: "said", meaning: "พูด, บอก" },
+        { v1: "sell", v2: "sold", v3: "sold", meaning: "ขาย" },
+        { v1: "send", v2: "sent", v3: "sent", meaning: "ส่ง" },
+        { v1: "sing", v2: "sang", v3: "sung", meaning: "ร้องเพลง" },
+        { v1: "sit", v2: "sat", v3: "sat", meaning: "นั่ง" },
+        { v1: "sleep", v2: "slept", v3: "slept", meaning: "นอนหลับ" },
+        { v1: "stand", v2: "stood", v3: "stood", meaning: "ยืน" },
+        { v1: "tell", v2: "told", v3: "told", meaning: "บอก" },
+        { v1: "throw", v2: "threw", v3: "thrown", meaning: "ขว้าง, โยน" },
+        { v1: "understand", v2: "understood", v3: "understood", meaning: "เข้าใจ" },
+        { v1: "wear", v2: "wore", v3: "worn", meaning: "สวมใส่" },
+        { v1: "win", v2: "won", v3: "won", meaning: "ชนะ" },
+        { v1: "awake", v2: "awoke", v3: "awoken", meaning: "ตื่น, รู้สึกตัว" },
+        { v1: "beat", v2: "beat", v3: "beaten", meaning: "ตี, เอาชนะ" },
+        { v1: "bite", v2: "bit", v3: "bitten", meaning: "กัด" },
+        { v1: "bleed", v2: "bled", v3: "bled", meaning: "เลือดออก" },
+        { v1: "blow", v2: "blew", v3: "blown", meaning: "เป่า, พัด" },
+        { v1: "bring", v2: "brought", v3: "brought", meaning: "นำมา" },
+        { v1: "burn", v2: "burnt", v3: "burnt", meaning: "เผา, ไหม้" },
+        { v1: "catch", v2: "caught", v3: "caught", meaning: "จับ, ไล่ทัน" },
+        { v1: "deal", v2: "dealt", v3: "dealt", meaning: "จัดการ, แจกแจง" },
+        { v1: "dig", v2: "dug", v3: "dug", meaning: "ขุด" },
+        { v1: "dream", v2: "dreamt", v3: "dreamt", meaning: "ฝัน" },
+        { v1: "feed", v2: "fed", v3: "fed", meaning: "ให้อาหาร" },
+        { v1: "fight", v2: "fought", v3: "fought", meaning: "ต่อสู้" },
+        { v1: "hang", v2: "hung", v3: "hung", meaning: "แขวน, ห้อย" },
+        { v1: "hurt", v2: "hurt", v3: "hurt", meaning: "ทำร้าย, บาดเจ็บ" },
+        { v1: "lay", v2: "laid", v3: "laid", meaning: "วาง, วางไข่" },
+        { v1: "lead", v2: "led", v3: "led", meaning: "นำ, นำทาง" },
+        { v1: "learn", v2: "learnt", v3: "learnt", meaning: "เรียนรู้" },
+        { v1: "lend", v2: "lent", v3: "lent", meaning: "ให้ยืม" },
+        { v1: "let", v2: "let", v3: "let", meaning: "ปล่อย, อนุญาต" },
+        { v1: "lie", v2: "lay", v3: "lain", meaning: "นอนลง" },
+        { v1: "light", v2: "lit", v3: "lit", meaning: "จุดไฟ, ส่องสว่าง" },
+        { v1: "mean", v2: "meant", v3: "meant", meaning: "หมายความว่า" },
+        { v1: "overcome", v2: "overcame", v3: "overcome", meaning: "เอาชนะ, ผ่านพ้น" },
+        { v1: "quit", v2: "quit", v3: "quit", meaning: "เลิก, ออกจาก" },
+        { v1: "ride", v2: "rode", v3: "ridden", meaning: "ขี่" },
+        { v1: "rise", v2: "rose", v3: "risen", meaning: "ลุกขึ้น, สูงขึ้น" },
+        { v1: "set", v2: "set", v3: "set", meaning: "ตั้งค่า, จัดวาง" },
+        { v1: "shake", v2: "shook", v3: "shaken", meaning: "เขย่า, สั่น" },
+        { v1: "shine", v2: "shone", v3: "shone", meaning: "ส่องแสง" },
+        { v1: "shoot", v2: "shot", v3: "shot", meaning: "ยิง" },
+        { v1: "show", v2: "showed", v3: "shown", meaning: "แสดงให้ดู" },
+        { v1: "shut", v2: "shut", v3: "shut", meaning: "ปิด" },
+        { v1: "sink", v2: "sank", v3: "sunk", meaning: "จม" },
+        { v1: "smell", v2: "smelt", v3: "smelt", meaning: "ได้กลิ่น" },
+        { v1: "spell", v2: "spelt", v3: "spelt", meaning: "สะกดคำ" },
+        { v1: "spend", v2: "spent", v3: "spent", meaning: "ใช้จ่าย, ใช้เวลา" },
+        { v1: "spill", v2: "spilt", v3: "spilt", meaning: "ทำหก" },
+        { v1: "split", v2: "split", v3: "split", meaning: "แบ่ง, แยก" },
+        { v1: "spread", v2: "spread", v3: "spread", meaning: "แผ่, กระจาย" },
+        { v1: "steal", v2: "stole", v3: "stolen", meaning: "ขโมย" },
+        { v1: "stick", v2: "stuck", v3: "stuck", meaning: "ติด, แปะ" },
+        { v1: "strike", v2: "struck", v3: "struck", meaning: "ตี, ปะทะ" },
+        { v1: "swear", v2: "swore", v3: "sworn", meaning: "สาบาน, ด่า" },
+        { v1: "sweep", v2: "swept", v3: "swept", meaning: "กวาด" },
+        { v1: "teach", v2: "taught", v3: "taught", meaning: "สอน" },
+        { v1: "tear", v2: "tore", v3: "torn", meaning: "ฉีก, ขาด" },
+        { v1: "wake", v2: "woke", v3: "woken", meaning: "ตื่นนอน" },
+        { v1: "weep", v2: "wept", v3: "wept", meaning: "ร้องไห้" },
+        { v1: "withdraw", v2: "withdrew", v3: "withdrawn", meaning: "ถอนเงิน, ล่าถอย" }
+    ];
+
+    let allVerbs = [];
+    let currentWordIndex = 0; 
+    let questionNumber = 1;   
+    let totalScore = 0;
+    
+    function shuffleArray(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+        return array;
+    }
+
+    function initGame() {
+        allVerbs = shuffleArray([...verbsList]); 
+        currentWordIndex = 0;
+        questionNumber = 1;
+        totalScore = 0;
+        document.getElementById("total-score").innerText = totalScore;
+        loadWord();
+    }
+
+    function loadWord() {
+        const word = allVerbs[currentWordIndex];
+        document.getElementById("v1-display").innerText = word.v1;
+        document.getElementById("meaning-display").innerText = `แปลว่า: ${word.meaning}`;
+        
+        document.getElementById("progress").innerText = questionNumber;
+        
+        // รีเซ็ต UI
+        document.getElementById("v2-input").value = "";
+        document.getElementById("v3-input").value = "";
+        document.getElementById("v2-input").disabled = false;
+        document.getElementById("v3-input").disabled = false;
+        document.getElementById("v2-input").focus();
+        
+        document.getElementById("feedback").innerText = "";
+        document.getElementById("box-area").style.display = "none";
+        document.getElementById("main-actions").style.display = "flex";
+        document.getElementById("next-btn").style.display = "none";
+        document.getElementById("giveup-btn").style.display = "none";
+    }
+
+    // ฟังก์ชันสร้างกล่องสุ่ม 3 กล่อง
+    function createBoxes(type) {
+        const boxArea = document.getElementById("box-area");
+        boxArea.style.display = "flex";
+        boxArea.innerHTML = "";
+        
+        // ซ่อนปุ่มเดิม ล็อคช่องพิมพ์
+        document.getElementById("main-actions").style.display = "none";
+        document.getElementById("v2-input").disabled = true;
+        document.getElementById("v3-input").disabled = true;
+
+        let values = [];
+        if (type === 'reward') {
+            // สุ่มแต้มบวก 3 แบบ
+            const possibleRewards = [10, 15, 20, 25, 30, 40, 50];
+            values = possibleRewards.sort(() => 0.5 - Math.random()).slice(0, 3);
+            document.getElementById("feedback").innerHTML = "🎉 ถูกต้อง! <b>เลือก 1 กล่อง</b> เพื่อรับคะแนนโบนัส";
+            document.getElementById("feedback").className = "correct";
+        } else {
+            // สุ่มแต้มลบ 3 แบบ
+            const possiblePenalties = [-5, -10, -15, -20, -25];
+            values = possiblePenalties.sort(() => 0.5 - Math.random()).slice(0, 3);
+            document.getElementById("feedback").innerHTML = "❌ ผิดครับ! <b>เลือก 1 กล่อง</b> เพื่อรับบทลงโทษ";
+            document.getElementById("feedback").className = "incorrect";
+        }
+
+        for (let i = 0; i < 3; i++) {
+            let box = document.createElement("div");
+            box.className = `box ${type}-box`;
+            box.innerText = type === 'reward' ? "🎁" : "☠️";
+            box.onclick = () => openBox(box, values[i], type, boxArea);
+            boxArea.appendChild(box);
+        }
+    }
+
+    // เมื่อผู้เล่นคลิกเปิดกล่อง
+    function openBox(clickedBox, value, type, boxArea) {
+        // ปิดการคลิกกล่องอื่นๆ
+        const boxes = boxArea.querySelectorAll('.box');
+        boxes.forEach(b => {
+            b.onclick = null;
+            if (b !== clickedBox) {
+                b.classList.add('disabled');
+            }
+        });
+
+        // เปิดกล่องที่เลือก
+        clickedBox.classList.add('opened');
+        clickedBox.innerText = value > 0 ? `+${value}` : `${value}`;
+        
+        // อัปเดตคะแนนรวม
+        totalScore += value;
+        document.getElementById("total-score").innerText = totalScore;
+
+        if (type === 'reward') {
+            document.getElementById("next-btn").style.display = "block";
+        } else {
+            // ถ้าเป็นบทลงโทษ ให้หน่วงเวลา 1.5 วิ แล้วกลับไปให้กรอกใหม่
+            setTimeout(() => {
+                boxArea.style.display = "none";
+                document.getElementById("feedback").innerHTML = `โดนหัก ${Math.abs(value)} แต้ม! ลองพิมพ์แก้ตัวใหม่ดูนะ!`;
+                
+                document.getElementById("v2-input").disabled = false;
+                document.getElementById("v3-input").disabled = false;
+                document.getElementById("v2-input").focus();
+                
+                document.getElementById("main-actions").style.display = "flex";
+                document.getElementById("giveup-btn").style.display = "block";
+            }, 1500);
+        }
+    }
+
+    function checkAnswer() {
+        const word = allVerbs[currentWordIndex];
+        const userV2 = document.getElementById("v2-input").value.trim().toLowerCase();
+        const userV3 = document.getElementById("v3-input").value.trim().toLowerCase();
+
+        if (document.getElementById("v2-input").disabled) return;
+
+        const isV2Correct = userV2 === word.v2;
+        const isV3Correct = userV3 === word.v3;
+
+        if (isV2Correct && isV3Correct) {
+            createBoxes('reward'); // เรียกกล่องสุ่มบวกแต้ม
+        } else {
+            createBoxes('penalty'); // เรียกกล่องสุ่มลบแต้ม
+        }
+    }
+
+    function skipWord() {
+        currentWordIndex++;
+        checkEndlessReshuffle();
+        loadWord(); 
+    }
+
+    function giveUp() {
+        const word = allVerbs[currentWordIndex];
+        const feedbackEl = document.getElementById("feedback");
+        
+        document.getElementById("v2-input").value = word.v2;
+        document.getElementById("v3-input").value = word.v3;
+        
+        feedbackEl.innerHTML = `เฉลยคือ: <b>${word.v2}</b> และ <b>${word.v3}</b><br>ข้ามไปข้อถัดไปกัน!`;
+        feedbackEl.className = "incorrect";
+        
+        document.getElementById("v2-input").disabled = true;
+        document.getElementById("v3-input").disabled = true;
+        document.getElementById("box-area").style.display = "none";
+        document.getElementById("main-actions").style.display = "none";
+        document.getElementById("giveup-btn").style.display = "none";
+        document.getElementById("next-btn").style.display = "block";
+    }
+
+    // ฟังก์ชันเช็คว่าคำศัพท์หมดหรือยัง ถ้าหมดให้สับไพ่ใหม่ (Endless)
+    function checkEndlessReshuffle() {
+        if (currentWordIndex >= allVerbs.length) {
+            allVerbs = shuffleArray([...verbsList]);
+            currentWordIndex = 0;
+        }
+    }
+
+    function nextWord() {
+        currentWordIndex++;
+        questionNumber++; 
+        checkEndlessReshuffle();
+        loadWord();
+    }
+
+    // รองรับการกด Enter 
+    document.addEventListener("keypress", function(event) {
+        if (event.key === "Enter") {
+            const mainActions = document.getElementById("main-actions");
+            const nextBtn = document.getElementById("next-btn");
+            
+            if (mainActions.style.display !== "none") {
+                checkAnswer();
+            } else if (nextBtn.style.display !== "none") {
+                nextWord();
+            }
+        }
+    });
+
+    window.onload = initGame;
+</script>
+
+</body>
+</html>
